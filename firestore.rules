@@ -1,0 +1,50 @@
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      // CORRECTED RULE:
+      // Allow any client to read the user list (for login) and individual user profiles.
+      // `read` is a shortcut for `get` and `list`.
+      allow read: if true;
+
+      // Only allow authenticated users to create users.
+      allow create: if request.auth != null;
+
+      // A user can only update their own profile.
+      allow update: if request.auth.uid == userId;
+
+      // Disallow deleting users from the client for security.
+      allow delete: if false;
+    }
+
+    match /posts/{postId} {
+      // Anyone can read posts and lists of posts.
+      allow read: if true;
+
+      // Only authenticated users can create posts.
+      allow create: if request.auth != null;
+
+      // The creator, an assigned approver, or an admin can update a post.
+      allow update: if request.auth != null && 
+                    (request.auth.uid == resource.data.creatorId || 
+                     request.auth.uid in resource.data.assignedApprovers || 
+                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      
+      // The creator or an admin can delete a post.
+      allow delete: if request.auth != null && 
+                    (request.auth.uid == resource.data.creatorId || 
+                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+    }
+
+    match /comments/{commentId} {
+      // Anyone can read comments.
+      allow read: if true;
+      
+      // Any authenticated user can create a comment.
+      allow create: if request.auth != null;
+      
+      // Only the author of a comment can update or delete it.
+      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+    }
+  }
+}

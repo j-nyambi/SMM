@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the Vibes Studio platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's username."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "isAdmin": {
+          "type": "boolean",
+          "description": "Indicates if the user has administrative privileges."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "isAdmin"
+      ]
+    },
+    "Content": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Content",
+      "type": "object",
+      "description": "Represents a piece of content (music, video, image, visual) uploaded to Vibes Studio.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Content entity."
+        },
+        "contentType": {
+          "type": "string",
+          "description": "The type of content (e.g., 'music', 'video', 'image', 'visual')."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the content."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the content."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "The date and time when the content was uploaded.",
+          "format": "date-time"
+        },
+        "fileUrl": {
+          "type": "string",
+          "description": "The URL where the content file is stored.",
+          "format": "uri"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "The URL of the content's thumbnail image.",
+          "format": "uri"
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Indicates whether the content is visible to the public."
+        },
+        "tagIds": {
+          "type": "array",
+          "description": "References to Tags. (Relationship: Content N:N Tag)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "contentType",
+        "title",
+        "description",
+        "uploadDate",
+        "fileUrl",
+        "thumbnailUrl",
+        "isVisible"
+      ]
+    },
+    "Tag": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tag",
+      "type": "object",
+      "description": "Represents a tag that can be associated with content.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Tag entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the tag."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. The 'userId' parameter corresponds to the Firebase Auth UID.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection indicating admin privileges. Existence of a document with the user's ID grants admin rights. Used for Authorization Independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/content/{contentId}",
+        "definition": {
+          "entityName": "Content",
+          "schema": {
+            "$ref": "#/backend/entities/Content"
+          },
+          "description": "Stores publicly visible content metadata. The `isVisible` field controls public access. Admin status is checked via `/roles_admin/{userId}`. ",
+          "params": [
+            {
+              "name": "contentId",
+              "description": "The unique identifier for the content item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tags/{tagId}",
+        "definition": {
+          "entityName": "Tag",
+          "schema": {
+            "$ref": "#/backend/entities/Tag"
+          },
+          "description": "Stores predefined tags for content.",
+          "params": [
+            {
+              "name": "tagId",
+              "description": "The unique identifier for the tag."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to support Vibes Studio's content management and public access requirements while ensuring security and scalability. It incorporates the principles of Authorization Independence, Structural Segregation, and Access Modeling for robust security rules and efficient data retrieval.\n\n**Authorization Independence:**\nThe structure avoids hierarchical authorization dependencies (`get()`) by denormalizing the isAdmin status. The `/roles_admin/{userId}` collection grants admin privileges based on document existence. \n\n**Structural Segregation:**\nThe structure separates user data, admin roles, and content to maintain a homogeneous security posture. Public content is segregated from admin-managed content.\n\n**Access Modeling:**\n*   `/users/{userId}`: Stores user profiles.\n*   `/roles_admin/{userId}`: Determines admin status based on document existence.\n*   `/content/{contentId}`: Stores content metadata and is publicly accessible via rules based on the `isVisible` field. Admins manage the visibility via the admin dashboard.\n*   `/tags/{tagId}`: Stores predefined tags for content.\n\n**QAPs Support:**\n*   Secure `list` operations are enabled through the segregation of public content into the `/content` collection and by using the `isVisible` field in security rules. Only content with `isVisible: true` is accessible to the public, ensuring unauthorized content is not exposed."
+  }
+}
