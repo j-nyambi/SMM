@@ -18,11 +18,12 @@ export function initializeFirebase() {
       // Attempt to initialize via Firebase App Hosting environment variables
       firebaseApp = initializeApp();
     } catch (e) {
-      // Only warn in production because it's normal to use the firebaseConfig to initialize
-      // during development
+      // In development, we expect this to fail and use firebaseConfig instead
+      // Only log in production environments where auto-init should work
       if (process.env.NODE_ENV === "production") {
         console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
       }
+      // Use the config object (normal for local development)
       firebaseApp = initializeApp(firebaseConfig);
     }
 

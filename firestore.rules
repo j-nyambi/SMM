@@ -10,8 +10,10 @@ service cloud.firestore {
       // Only allow authenticated users to create users.
       allow create: if request.auth != null;
 
-      // A user can only update their own profile.
-      allow update: if request.auth.uid == userId;
+      // A user can update their own profile, OR an admin can update any user's role.
+      allow update: if request.auth.uid == userId ||
+                       (request.auth != null &&
+                        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
 
       // Disallow deleting users from the client for security.
       allow delete: if false;
